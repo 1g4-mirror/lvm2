@@ -74,7 +74,7 @@ check_syslog "lvmpersist: stopped.*with key $GLOBAL_KEY"
 node1 not pvs $dev1
 
 # an explicit lvmlockd_global=global_mode_2 protects dev args the same way
-node1 "printf 'global {\n\tlvmlockd_global = [\"global_mode_2\"]\n}\n' >> /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit 'global/lvmlockd_global=[\"global_mode_2\"]'"
 node1 "lvmconfig --mergedconfig global/lvmlockd_global | grep -q global_mode_2"
 
 node1 "pvcreate -y $dev1 2>&1" > out
@@ -98,19 +98,19 @@ node1 "losetup -d $LOOP"
 node1 "rm -f /tmp/gm0-nonpr.img"
 
 # global_mode_1 requires a shared VG holding the GL
-node1 "sed -i -e 's/global_mode_2/global_mode_1/' /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit 'global/lvmlockd_global=[\"global_mode_1\"]'"
 node1 "not pvcreate -y $dev1 2>&1" > out
 grep -q "global mode 1 requires a shared VG" out
 
-node1 "sed -i -e '/lvmlockd_global = /d' /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit global/lvmlockd_global=-"
 
 # with persistent_reservations=none and no shared VGs, PR is not used
 # and no GL exists: pvcreate continues without global protection
-node1 "printf 'global {\n\tpersistent_reservations = none\n}\n' >> /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit 'global/persistent_reservations=\"none\"'"
 node1 "pvcreate -y $dev1 2>&1" > out
 grep -q "persistent_reservations=none and no shared VG holds the global lock" out
 node1 pvremove -y $dev1
-node1 "sed -i -e '/persistent_reservations = none/d' /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit global/persistent_reservations=-"
 
 # with global_mode_auto, a dev that does not support PR is used without
 # global protection, with a warning
@@ -192,7 +192,7 @@ echo "== Test 1: new VGs use global mode 1 with persistent_reservations=none =="
 # With persistent_reservations=none and lvmlockd_global=auto, the
 # first shared VG bootstraps global mode 1: it enables the GLLK and holds
 # the LOCKD_GLOBAL_LOCK_1 tag.
-node1 "printf 'global {\n\tpersistent_reservations = none\n}\n' >> /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit 'global/persistent_reservations=\"none\"'"
 node1 "lvmconfig --mergedconfig global/persistent_reservations | grep -q 'persistent_reservations=\"none\"'"
 
 node1 vgcreate --shared dvg $dev3
@@ -206,7 +206,7 @@ retry_node1 "vgremove -y dvg"
 # With the default policy (auto), the first shared VG bootstraps global
 # mode 2 instead: PR is used in place of the global lock without any
 # user configuration.
-node1 "sed -i -e '/persistent_reservations = none/d' /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit global/persistent_reservations=-"
 node1 "lvmconfig --type default global/persistent_reservations | grep -q 'persistent_reservations=\[\"auto\"\]'"
 
 echo "== Test 2: new VGs use global mode 2 by default (persistent_reservations=auto) =="
@@ -289,12 +289,12 @@ echo "== Test 7: lvmlockd_global=global_mode_2 conflicts with disk global mode 1
 # All shared VGs use global mode 1 on disk; an explicit global_mode_2
 # demands global mode 2, so commands needing global protection fail on
 # the conflict.
-node1 "printf 'global {\n\tlvmlockd_global = [\"global_mode_2\"]\n}\n' >> /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit 'global/lvmlockd_global=[\"global_mode_2\"]'"
 
 node1 "not pvcreate -y $dev3 2>&1" > out
 grep -q "Configured global mode 2 conflicts with disk global mode 1" out
 
-node1 "sed -i -e '/lvmlockd_global = /d' /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit global/lvmlockd_global=-"
 
 echo "== Test 8: convert the VGs back to global mode 2 =="
 
@@ -318,12 +318,12 @@ echo "== Test 8b: persistent_reservations=none conflicts with disk global mode 2
 
 # All shared VGs use global mode 2 on disk; none demands global
 # mode 1, so commands needing global protection fail on the conflict.
-node1 "printf 'global {\n\tpersistent_reservations = none\n}\n' >> /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit 'global/persistent_reservations=\"none\"'"
 
 node1 "not pvcreate -y $dev3 2>&1" > out
 grep -q "Configured global mode 1 conflicts with disk global mode 2" out
 
-node1 "sed -i -e '/persistent_reservations = none/d' /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit global/persistent_reservations=-"
 
 echo "== Test 9: repair the missing lock 2 tag after its VG is removed =="
 

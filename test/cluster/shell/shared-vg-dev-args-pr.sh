@@ -16,7 +16,7 @@ if [ "$CLUSTER_NUM_NODES" -lt 2 ]; then
     exit 0
 fi
 
-nodes 'sed -i -e "/pr_key/d" -e "/host_id/d" -e "/local {/a\\    host_id = ${NODE_NUM}" /etc/lvm/lvmlocal.conf'
+nodes 'lvmconfig --edit local/pr_key=- --edit local/host_id=${NODE_NUM}'
 
 # The test runs in global mode 2, where PR with the global key protects
 # devices that are not owned by a VG; the default policy

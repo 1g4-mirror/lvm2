@@ -41,8 +41,8 @@ else
     # remove pr_key/host_id from lvmlocal.conf, and from lvm.conf which
     # the test framework regenerates from the merged config (including
     # the local settings from lvmlocal.conf)
-    node1 "sed -i -e '/pr_key/d' -e '/host_id/d' /etc/lvm/lvmlocal.conf"
-    node1 "sed -i -e '/pr_key/d' -e '/host_id/d' /etc/lvm/lvm.conf"
+    node1 "lvmconfig --edit local/pr_key=- --edit local/host_id=-"
+    node1 "lvmconfig --edit local/pr_key=- --edit local/host_id=- --file /etc/lvm/lvm.conf"
     node1 "lvmconfig --mergedconfig local/host_id 2>&1" | grep -q "not found"
 
     node1 vgcreate localvg $dev2
@@ -56,7 +56,7 @@ else
     node1 pvremove -y $dev2
 
     # restore the host_id that the node was created with
-    node1 "sed -i -e '/pr_key/d' -e '/local {/a\\    host_id = 1' /etc/lvm/lvmlocal.conf"
+    node1 "lvmconfig --edit local/pr_key=- --edit local/host_id=1"
 
     # with a host_id, a local vgcreate takes the global PR (assumed
     # global mode 2) on the devices while creating the VG, and releases
@@ -70,8 +70,8 @@ fi
 
 echo "== Test 2: shared VG with PR for the dev args tests =="
 
-node1 "sed -i -e '/pr_key/d' -e '/local {/a\\    host_id = 1' /etc/lvm/lvmlocal.conf"
-node2 "sed -i -e '/pr_key/d' -e '/local {/a\\    host_id = 2' /etc/lvm/lvmlocal.conf"
+node1 "lvmconfig --edit local/pr_key=- --edit local/host_id=1"
+node2 "lvmconfig --edit local/pr_key=- --edit local/host_id=2"
 
 # The dev args tests use PR for global protection (global mode 2); the
 # default policy (persistent_reservations=auto) bootstraps global mode 2

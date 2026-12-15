@@ -158,7 +158,7 @@ echo "== Test 8: new VGs use global mode 1 with persistent_reservations=none =="
 
 # With persistent_reservations=none, new VGs bootstrap global mode 1: the
 # first one enables the GLLK and holds the LOCKD_GLOBAL_LOCK_1 tag.
-node1 "printf 'global {\n\tpersistent_reservations = none\n}\n' >> /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit 'global/persistent_reservations=\"none\"'"
 node1 "lvmconfig --mergedconfig global/persistent_reservations | grep -q 'persistent_reservations=\"none\"'"
 
 node1 vgcreate --shared gmvg $dev1
@@ -208,7 +208,7 @@ check_gllk gmvg2 enabled
 node1 pvcreate -y $dev3
 node1 pvremove -y $dev3
 
-node1 "sed -i -e '/persistent_reservations = none/d' /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit global/persistent_reservations=-"
 
 nodep vgchange --lockstop gmvg gmvg2
 node1 vgchange --lockstart gmvg gmvg2

@@ -761,9 +761,8 @@ if [ $dev_count -ge 1 ]; then
     filter_entries="${filter_entries}, \"r|.*|\""
 
     node1 cp /etc/lvm/lvm.conf /etc/lvm/lvm.conf.bak
-    node1 "sed -i 's/use_devicesfile = 1/use_devicesfile = 0/' /etc/lvm/lvm.conf"
-    node1 "sed -i '/^[[:space:]]*filter/d' /etc/lvm/lvm.conf"
-    node1 "sed -i '/devices {/a\\    filter = [ ${filter_entries} ]' /etc/lvm/lvm.conf"
+    node1 "lvmconfig --edit devices/use_devicesfile=0 --edit devices/filter=-"
+    node1 "lvmconfig --edit 'devices/filter=[ ${filter_entries} ]'"
 
     reboot_and_wait
     verify_autoactivation testvg lv1

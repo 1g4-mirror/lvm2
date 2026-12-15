@@ -19,7 +19,7 @@ fi
 # Shared VGs always use WEAR (Write Exclusive - all registrants).
 # ============================================================
 
-nodes 'sed -i -e "/pr_key/d" -e "/host_id/d" -e "/local {/a\\    host_id = ${NODE_NUM}" /etc/lvm/lvmlocal.conf'
+nodes 'lvmconfig --edit local/pr_key=- --edit local/host_id=${NODE_NUM}'
 
 # Some checks rely on the global protection of dev args using PR
 # (global mode 2); the default policy (persistent_reservations=auto)

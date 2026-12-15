@@ -25,7 +25,7 @@ if [ "$CLUSTER_NUM_NODES" -lt 2 ]; then
     exit 0
 fi
 
-nodes 'sed -i -e "/pr_key/d" -e "/host_id/d" -e "/local {/a\\    host_id = ${NODE_NUM}" /etc/lvm/lvmlocal.conf'
+nodes 'lvmconfig --edit local/pr_key=- --edit local/host_id=${NODE_NUM}'
 
 # PR keys derived from host_id (see lvmpersist.8): node1 uses KEY1,
 # node2 uses KEY2.

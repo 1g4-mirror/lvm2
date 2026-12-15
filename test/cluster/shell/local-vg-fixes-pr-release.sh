@@ -33,7 +33,7 @@ for devtype in $DEV_TYPES; do
 
     echo "=== Testing device type: $devtype ($d1, $d2) ==="
 
-    node1 "sed -i -e '/pr_key/d' -e '/local {/a\\    host_id = 1' /etc/lvm/lvmlocal.conf"
+    node1 "lvmconfig --edit local/pr_key=- --edit local/host_id=1"
 
     node1 vgcreate --setpersist y testvg $d1
     node1 vgchange --persist start testvg

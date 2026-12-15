@@ -31,15 +31,15 @@ fi
 
 # The executor regenerates /etc/lvm/lvm.conf at test setup containing only
 # the non-default settings (local/log sections), so append the test settings.
-node1 "printf 'global {\n\tuse_lvmlockd = 0\n\tpersistent_reservations = full\n}\ndevices {\n\tuse_devicesfile = 0\n}\n' >> /etc/lvm/lvm.conf"
+node1 "lvmconfig --edit global/use_lvmlockd=0 --edit 'global/persistent_reservations=\"full\"' --edit devices/use_devicesfile=0"
 node1 "lvmconfig --mergedconfig global/persistent_reservations | grep -q 'persistent_reservations=\"full\"'"
 
 # node1's global PR key is derived from its host_id; set it explicitly
 # (a fresh cluster may not have one configured).  The executor flattens
 # lvmlocal.conf into lvm.conf at test setup, so also remove any stale
 # keys there: they could override or conflict with the host_id below.
-node1 "sed -i -e '/pr_key/d' -e '/host_id/d' /etc/lvm/lvm.conf"
-node1 'sed -i -e "/pr_key/d" -e "/host_id/d" -e "/local {/a\\    host_id = 1" /etc/lvm/lvmlocal.conf'
+node1 "lvmconfig --edit local/pr_key=- --edit local/host_id=- --file /etc/lvm/lvm.conf"
+node1 'lvmconfig --edit local/pr_key=- --edit local/host_id=1'
 HOSTID=$(node1 "lvmconfig --mergedconfig local/host_id" | sed 's/^host_id=//')
 if [ -z "$HOSTID" ]; then
     echo "ERROR: failed to set host_id on node1"

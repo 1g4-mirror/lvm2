@@ -118,8 +118,8 @@ echo "== Test 3 (H6): the ex PR is released when setlockargs fails =="
 # write fails).  The ex PR must be released on exit; before the fix it
 # remained registered and blocked all hosts from using the VG.
 
-node1 "sed -i -e '/pr_key/d' -e '/local {/a\\    host_id = 1' /etc/lvm/lvmlocal.conf"
-node2 "sed -i -e '/pr_key/d' -e '/local {/a\\    host_id = 2' /etc/lvm/lvmlocal.conf"
+node1 "lvmconfig --edit local/pr_key=- --edit local/host_id=1"
+node2 "lvmconfig --edit local/pr_key=- --edit local/host_id=2"
 
 node1 vgcreate --shared --setpersist y testvg $dev1 $dev2
 node1 vgchange --lockstart --persist start testvg

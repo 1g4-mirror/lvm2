@@ -163,7 +163,7 @@ sleep 1
 
 # Save the original host_id and set an invalid one
 noden 1 "cp /etc/lvm/lvmlocal.conf /etc/lvm/lvmlocal.conf.bak"
-noden 1 "sed -i 's/host_id = .*/host_id = 0/' /etc/lvm/lvmlocal.conf"
+noden 1 "lvmconfig --edit local/host_id=0"
 
 noden 1 "vgchange --lockstart testvg 2>&1" > out || true
 cat out
@@ -202,7 +202,7 @@ node1 vgcreate --shared testvg $dev1 $dev2
 
 # Set node2's host_id to 1 (same as node1) and restart lvmlockd
 noden 2 "cp /etc/lvm/lvmlocal.conf /etc/lvm/lvmlocal.conf.bak"
-noden 2 "sed -i 's/host_id = .*/host_id = 1/' /etc/lvm/lvmlocal.conf"
+noden 2 "lvmconfig --edit local/host_id=1"
 noden 2 systemctl restart $LOCKD_SERVICE
 sleep 2
 

@@ -28,19 +28,14 @@ if [ "$CLUSTER_NUM_NODES" -lt 2 ]; then
     exit 0
 fi
 
-# set_pr <value>: set global/persistent_reservations in lvm.conf (the
-# executor's lvm.conf has no persistent_reservations line; the first call
-# appends it, later calls replace the value)
+# set_pr <value>: set global/persistent_reservations in lvm.conf
 set_pr() {
-    if node1 "grep -q persistent_reservations /etc/lvm/lvm.conf"; then
-        node1 "sed -i -e 's/persistent_reservations = .*/persistent_reservations = $1/' /etc/lvm/lvm.conf"
-    else
-        node1 "printf 'global {\n\tpersistent_reservations = $1\n}\n' >> /etc/lvm/lvm.conf"
-    fi
+    node1 "lvmconfig --edit 'global/persistent_reservations=\"$1\"'"
     node1 "lvmconfig --mergedconfig global/persistent_reservations | grep -q 'persistent_reservations=\"$1\"'"
 }
 
-node1 'sed -i -e "/pr_key/d" -e "/host_id/d" -e "/local {/a\\    pr_key = \"0xaa11\"" /etc/lvm/lvmlocal.conf'
+node1 'lvmconfig --edit local/pr_key=- --edit local/host_id=-'
+node1 'lvmconfig --edit "local/pr_key=\"0xaa11\""'
 node1 "lvmconfig local/pr_key | grep -q 'pr_key=\"0xaa11\"'"
 
 # lvm runs lvmpersist with --quiet, so results are only printed to
@@ -86,8 +81,8 @@ echo "== Test 2: full without a pr_key or host_id fails fast =="
 # The executor flattens lvmlocal.conf into lvm.conf at test setup, so
 # stale keys can survive in lvm.conf after they are removed from
 # lvmlocal.conf; remove them from both files for this check.
-node1 'sed -i -e "/pr_key/d" -e "/host_id/d" /etc/lvm/lvmlocal.conf'
-node1 'sed -i -e "/pr_key/d" -e "/host_id/d" /etc/lvm/lvm.conf'
+node1 'lvmconfig --edit local/pr_key=- --edit local/host_id=-'
+node1 'lvmconfig --edit local/pr_key=- --edit local/host_id=- --file /etc/lvm/lvm.conf'
 
 node1 "not vgs --config 'global { persistent_reservations = \"full\" }' 2>&1" > out
 grep -q "A local pr_key or host_id is required to use persistent reservations" out
@@ -98,7 +93,7 @@ grep -q "A local pr_key or host_id is required to use persistent reservations" o
 node1 "vgs --config 'global { persistent_reservations = \"auto\" }' 2>&1" > out
 node1 "vgs --config 'global { persistent_reservations = \"none\" }' 2>&1" > out
 
-node1 'sed -i -e "/local {/a\\    pr_key = \"0xaa11\"" /etc/lvm/lvmlocal.conf'
+node1 'lvmconfig --edit "local/pr_key=\"0xaa11\""'
 node1 "lvmconfig local/pr_key | grep -q 'pr_key=\"0xaa11\"'"
 
 echo "== Test 3: full enables PR on new VGs by default =="

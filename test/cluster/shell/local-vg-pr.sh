@@ -30,12 +30,12 @@ for devtype in $DEV_TYPES; do
 KEY1=0xaa01
 KEY2=0xaa02
 
-node1 'sed -i -e "/pr_key/d" -e "/local {/a\\    pr_key = \"0xaa01\"" /etc/lvm/lvmlocal.conf'
-node2 'sed -i -e "/pr_key/d" -e "/local {/a\\    pr_key = \"0xaa02\"" /etc/lvm/lvmlocal.conf'
+node1 'lvmconfig --edit "local/pr_key=\"0xaa01\""'
+node2 'lvmconfig --edit "local/pr_key=\"0xaa02\""'
 
 if [ "$CLUSTER_NUM_NODES" -gt 2 ]; then
     for n in $(seq 3 $CLUSTER_NUM_NODES); do
-        noden ${n} "sed -i -e '/pr_key/d' -e '/local {/a\\    pr_key = \"0xaa0${n}\"' /etc/lvm/lvmlocal.conf"
+        noden ${n} "lvmconfig --edit 'local/pr_key=\"0xaa0${n}\"'"
     done
 fi
 
@@ -85,8 +85,7 @@ node1 lvmpersist read-keys --device $d1 | grep -q "keys: none"
 KEY1=0x1000000000000001
 KEY2=0x1000000000000002
 
-nodes 'sed -i "/pr_key/d" /etc/lvm/lvmlocal.conf'
-nodes 'sed -i -e "/host_id/d" -e "/local {/a\\    host_id = ${NODE_NUM}" /etc/lvm/lvmlocal.conf'
+nodes 'lvmconfig --edit local/pr_key=- --edit local/host_id=${NODE_NUM}'
 
 node1 vgcreate testvg $d1
 node1 vgchange --persist start testvg
@@ -263,12 +262,12 @@ nodes rm -f /run/lvm/hints
 KEY1=0xaa01
 KEY2=0xaa02
 
-node1 'sed -i -e "/pr_key/d" -e "/local {/a\\    pr_key = \"0xaa01\"" /etc/lvm/lvmlocal.conf'
-node2 'sed -i -e "/pr_key/d" -e "/local {/a\\    pr_key = \"0xaa02\"" /etc/lvm/lvmlocal.conf'
+node1 'lvmconfig --edit "local/pr_key=\"0xaa01\""'
+node2 'lvmconfig --edit "local/pr_key=\"0xaa02\""'
 
 if [ "$CLUSTER_NUM_NODES" -gt 2 ]; then
     for n in $(seq 3 $CLUSTER_NUM_NODES); do
-        noden ${n} "sed -i -e '/pr_key/d' -e '/local {/a\\    pr_key = \"0xaa0${n}\"' /etc/lvm/lvmlocal.conf"
+        noden ${n} "lvmconfig --edit 'local/pr_key=\"0xaa0${n}\"'"
     done
 fi
 
@@ -367,8 +366,7 @@ node1 lvmpersist read-keys --device $d2 | grep -q "keys: none"
 KEY1=0x1000000000000001
 KEY2=0x1000000000000002
 
-nodes 'sed -i "/pr_key/d" /etc/lvm/lvmlocal.conf'
-nodes 'sed -i -e "/host_id/d" -e "/local {/a\\    host_id = ${NODE_NUM}" /etc/lvm/lvmlocal.conf'
+nodes 'lvmconfig --edit local/pr_key=- --edit local/host_id=${NODE_NUM}'
 
 node1 lvmconfig local/host_id
 node2 lvmconfig local/host_id
@@ -765,7 +763,7 @@ node2 vgremove -ff testvg
 #
 # vgchange --systemid with --persist start/stop
 #
-nodes 'sed -i -e "/system_id_source/d" -e "/global {/a\\    system_id_source = \"uname\"" /etc/lvm/lvm.conf'
+nodes 'lvmconfig --edit "global/system_id_source=\"uname\""'
 
 SID1="${CLUSTER_ID}-node1"
 SID2="${CLUSTER_ID}-node2"
@@ -800,7 +798,7 @@ node1 vgremove -ff testvg
 node1 vgcreate --setpersist y --persist start testvg $d1 $d2
 node1 vgchange --persist check testvg | grep -q "$KEY1"
 
-node2 'sed -i -e "/extra_system_ids/d" -e "/local {/a\\    extra_system_ids = [ \"'"$SID1"'\" ]" /etc/lvm/lvmlocal.conf'
+node2 "lvmconfig --edit 'local/extra_system_ids=[ \"$SID1\" ]'"
 
 # node2 forcibly takes over VG with --removekey
 node2 vgchange --systemid $SID2 --persist start --removekey $KEY1 testvg
@@ -811,11 +809,11 @@ node2 not lvmpersist check-key --key $KEY1 --device $d1
 # node1 cannot write
 node1 not dd if=/dev/zero of=$d1 bs=4096 count=1 oflag=direct,sync
 
-nodes 'sed -i "/extra_system_ids/d" /etc/lvm/lvmlocal.conf'
+nodes 'lvmconfig --edit local/extra_system_ids=-'
 
 node2 vgremove -ff testvg
 
-nodes 'sed -i "/system_id_source/d" /etc/lvm/lvm.conf'
+nodes 'lvmconfig --edit global/system_id_source=-'
 
 nodes rm -f /etc/lvm/devices/system.devices
 nodes rm -f /run/lvm/hints
