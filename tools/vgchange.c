@@ -1503,12 +1503,40 @@ static int _vgchange_locktype_single(struct cmd_context *cmd, const char *vg_nam
 	return ECMD_PROCESSED;
 }
 
+/*
+ * The command definitions for --locktype and --locksettings accept a
+ * single VG name positional arg, but the command line parser does not
+ * check the type of a positional arg, so a tag in place of the VG name
+ * is accepted by the parser.  A tag would select multiple VGs, each of
+ * which would be processed against the same label scan state (the
+ * global mode/global lock ownership is not updated between VGs), which
+ * could enable the global lock in more than one VG.  So, reject tag
+ * args here, allowing only a single VG name.
+ *
+ * TODO: drop this when the command line parser is fixed to prevent this.
+ */
+static int _reject_tag_args(int argc, char **argv)
+{
+	int i;
+
+	for (i = 0; i < argc; i++) {
+		if (argv[i][0] == '@') {
+			log_error("A tag cannot be used in place of the VG name (%s).", argv[i]);
+			return 0;
+		}
+	}
+
+	return 1;
+}
+
 int vgchange_locktype_cmd(struct cmd_context *cmd, int argc, char **argv)
 {
 	struct processing_handle *handle;
 	const char *lock_type = arg_str_value(cmd, locktype_ARG, NULL);
 	int ret;
 
+	if (!_reject_tag_args(argc, argv))
+		return_EINVALID_CMD_LINE;
 
 	/*
 	 * vgchange --locktype none --lockopt force VG
@@ -2427,8 +2455,11 @@ int vgchange_locksettings_cmd(struct cmd_context *cmd, int argc, char **argv)
 	uint32_t flags = READ_FOR_UPDATE;
 	int ret;
 
+	if (!_reject_tag_args(argc, argv))
+		return_EINVALID_CMD_LINE;
+
 	if (!_parse_locksettings(cmd, &settings))
-		return EINVALID_CMD_LINE;
+		return_EINVALID_CMD_LINE;
 
 	if (!lockf_global(cmd, "ex"))
 		return ECMD_FAILED;
