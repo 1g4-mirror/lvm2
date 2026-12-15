@@ -40,6 +40,14 @@ invalid vgchange -an --poll y $vg
 invalid vgchange -an --monitor y $vg
 invalid vgchange -ay --refresh $vg
 
+# --locktype and --locksettings apply to a single VG; a tag in place of
+# the VG name would select multiple VGs, and the global mode/global lock
+# state these commands use comes from the label scan of a single command
+# run, so a tag arg is rejected.
+invalid vgchange --locktype sanlock @tag
+invalid vgchange --locksettings global_mode=1 @tag
+invalid vgchange --locksettings global_lock=enable @tag
+
 vgdisplay $vg
 
 # vgchange -p MaxPhysicalVolumes (bz202232)
