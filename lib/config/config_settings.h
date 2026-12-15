@@ -1224,7 +1224,7 @@ cfg(global_use_lvmlockd_CFG, "use_lvmlockd", global_CFG_SECTION, CFG_DEFAULT_COM
 	"case there is also lvmlockd(8) man page available for more\n"
 	"information.\n")
 
-cfg_array(global_lvmlockd_global_CFG, "lvmlockd_global", global_CFG_SECTION, CFG_DEFAULT_COMMENTED, CFG_TYPE_STRING, "#Sglobal_mode_auto", vsn(2, 3, 43), NULL, 0, NULL,
+cfg_array(global_lvmlockd_global_CFG, "lvmlockd_global", global_CFG_SECTION, CFG_DEFAULT_COMMENTED, CFG_TYPE_STRING, "#Sglobal_mode_auto", vsn(2, 3, 45), NULL, 0, NULL,
 	"Select the method of global state protection with shared storage and lvmlockd.\n"
 	"Global state protection prevents multiple hosts from making conflicting changes\n"
 	"to shared storage devices, and applies to devices that are not members of a VG.\n"
@@ -1259,7 +1259,7 @@ cfg_array(global_lvmlockd_global_CFG, "lvmlockd_global", global_CFG_SECTION, CFG
 	"The limitations of Global Lock availability apply in both modes, but mode 2 can avoid\n"
 	"these limitations when disks support PR (the primary advantage of mode 2.)\n")
 
-cfg_array(global_persistent_reservations_CFG, "persistent_reservations", global_CFG_SECTION, CFG_DEFAULT_COMMENTED, CFG_TYPE_STRING, "#Sauto", vsn(2, 3, 43), NULL, 0, NULL,
+cfg_array(global_persistent_reservations_CFG, "persistent_reservations", global_CFG_SECTION, CFG_DEFAULT_COMMENTED, CFG_TYPE_STRING, "#Sauto", vsn(2, 3, 45), NULL, 0, NULL,
 	"Configure the use of persistent reservations (PR) for shared storage.\n"
 	"A pr_key or host_id must be set in lvmlocal.conf to use PR.\n"
 	"#\n"
