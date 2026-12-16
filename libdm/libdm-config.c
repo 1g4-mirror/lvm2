@@ -885,6 +885,14 @@ static struct dm_config_value *_value(struct parser *p)
 			}
 
 			h->type = DM_CFG_EMPTY_ARRAY;
+		} else {
+			/*
+			 * Remember the array syntax so a one-element array is
+			 * written as an array again instead of collapsing to a
+			 * scalar: the writer only prints brackets for a value
+			 * chain, or for a single value carrying this flag.
+			 */
+			h->format_flags |= DM_CONFIG_VALUE_FMT_COMMON_ARRAY;
 		}
 
 	} else
