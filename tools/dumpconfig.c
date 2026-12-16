@@ -650,6 +650,16 @@ int editconfig_cmd(struct cmd_context *cmd, int argc, char **argv)
 		goto out;
 	}
 
+	/*
+	 * The check recorded which settings the tree actually uses
+	 * (CFG_USED).  The write consults this to print settings with an
+	 * undefined default (e.g. local/extra_system_ids,
+	 * activation/volume_list) that are defined in the config; without
+	 * it they would be silently dropped from the output.
+	 */
+	if ((cft_check_handle = get_config_tree_check_handle(cmd, cft)))
+		tree_spec.check_status = cft_check_handle->status;
+
 	if (dm_snprintf(lvm_conf_path, sizeof(lvm_conf_path), "%s/lvm.conf", cmd->system_dir) < 0)
 		goto out;
 	if (dm_snprintf(lvmlocal_conf_path, sizeof(lvmlocal_conf_path), "%s/lvmlocal.conf", cmd->system_dir) < 0)
