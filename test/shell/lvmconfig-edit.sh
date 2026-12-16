@@ -344,3 +344,23 @@ not grep 'cache_settings' existing7.conf
 not grep 'migration_threshold' existing7.conf
 grep 'verbose=0' existing7.conf
 
+# A setting with an undefined default must be written, not dropped: the
+# write only prints such a setting when the config check has run on the
+# edited tree and recorded it as used (local/extra_system_ids and
+# log/file both have undefined defaults).
+cat > existing8.conf <<'EOF'
+local {
+	host_id=1
+}
+EOF
+lvmconfig --edit 'local/extra_system_ids=["sid1"]' --file existing8.conf
+grep 'extra_system_ids' existing8.conf
+lvmconfig --edit 'log/file="/tmp/x.log"' --file existing8.conf
+grep 'file="/tmp/x.log"' existing8.conf
+
+# Removing an undefined-default setting leaves the other settings intact
+lvmconfig --edit local/extra_system_ids=- --file existing8.conf
+not grep 'extra_system_ids' existing8.conf
+grep 'host_id=1' existing8.conf
+grep 'file="/tmp/x.log"' existing8.conf
+
