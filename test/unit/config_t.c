@@ -93,6 +93,75 @@ static void test_parse(void *fixture)
 	dm_config_destroy(tree);
 }
 
+struct _out_line_baton {
+	char buf[1024];
+	size_t pos;
+};
+
+static int _out_line_putline(const char *line, void *baton)
+{
+	struct _out_line_baton *out = baton;
+	size_t len = strlen(line);
+
+	if ((out->pos + len + 2) >= sizeof(out->buf))
+		return 0;
+
+	memcpy(out->buf + out->pos, line, len);
+	out->pos += len;
+	out->buf[out->pos++] = '\n';
+	out->buf[out->pos] = '\0';
+	return 1;
+}
+
+static void test_array_syntax_preserved(void *fixture)
+{
+	/*
+	 * A one-element array must keep the array syntax through a
+	 * parse/write round trip: the parser records the array in the
+	 * value format flags, and the writer prints brackets for a
+	 * single value only when the flag is set.  Without it, the
+	 * round trip collapses ["abc"] to the scalar "abc".
+	 */
+	static const char *input =
+		"scalar = \"abc\"\n"
+		"single = [\"abc\"]\n"
+		"multi = [\"a\", \"b\"]\n"
+		"empty = []\n";
+
+	struct dm_config_tree *tree = dm_config_from_string(input);
+	struct dm_config_node *n;
+	struct _out_line_baton out = { 0 };
+
+	T_ASSERT(tree);
+
+	/* a scalar is not an array */
+	if (!(n = dm_config_find_node(tree->root, "scalar")))
+		T_ASSERT(0);
+	T_ASSERT(!(dm_config_value_get_format_flags(n->v) & DM_CONFIG_VALUE_FMT_COMMON_ARRAY));
+
+	/* a one-element array is marked as an array, not a scalar */
+	if (!(n = dm_config_find_node(tree->root, "single")))
+		T_ASSERT(0);
+	T_ASSERT(dm_config_value_get_format_flags(n->v) & DM_CONFIG_VALUE_FMT_COMMON_ARRAY);
+	T_ASSERT(n->v->next == NULL);
+
+	/* a multi-element array keeps its value chain */
+	if (!(n = dm_config_find_node(tree->root, "multi")))
+		T_ASSERT(0);
+	T_ASSERT(n->v->next != NULL);
+	T_ASSERT(!strcmp(n->v->v.str, "a"));
+	T_ASSERT(!strcmp(n->v->next->v.str, "b"));
+
+	/* the round trip preserves the array syntax */
+	T_ASSERT(dm_config_write_node(tree->root, _out_line_putline, &out));
+	T_ASSERT(strstr(out.buf, "single=[\"abc\"]"));
+	T_ASSERT(strstr(out.buf, "multi=[\"a\",\"b\"]"));
+	T_ASSERT(strstr(out.buf, "empty=[]"));
+	T_ASSERT(!strstr(out.buf, "single=\"abc\""));
+
+	dm_config_destroy(tree);
+}
+
 static void test_clone(void *fixture)
 {
 	struct dm_config_tree *tree = dm_config_from_string(conf);
@@ -473,6 +542,7 @@ void config_tests(struct dm_list *all_tests)
 	}
 
 	T("parse", "parsing various", test_parse);
+	T("array-syntax", "one-element array round trip", test_array_syntax_preserved);
 	T("comments", "comment and end-of-buffer handling", test_comments);
 	T("comment-lines", "line numbering across comments", test_comment_line_numbers);
 	T("comment-nul", "a NUL ends the parse, even inside a comment", test_nul_ends_parse);
